@@ -1,0 +1,56 @@
+# ci/networking.yaml — ALB routing and DNS configuration template
+#
+# Copy this file into your service repo at ci/networking.yaml and fill in the
+# REQUIRED fields. All other fields are optional; omit them to accept the
+# module defaults shown in the comments.
+#
+# Source of truth for networking variables:
+#   terraform/resources/networking/variables.tf
+#
+# The networking workflow (github-actions/workflows/networking.yml) is triggered
+# when this file changes on the main branch.
+
+# ---------------------------------------------------------------------------
+# REQUIRED
+# ---------------------------------------------------------------------------
+
+# Must match the `name` field in ci/service.yaml.
+name: fulcrum-coe-portal
+
+# DNS subdomain for this service.
+# Resolves to: <subdomain>.<dns_zone_dns_name>  (e.g. my-new-service.ai.fulcrum.tools)
+# Must be a valid DNS label (alphanumeric + hyphens, no dots, no underscores).
+subdomain: coe-portal
+
+# Path-based routing rules for the Global External ALB.
+# At least one rule with path "/*" is REQUIRED.
+# Rules are evaluated in order; more specific paths should come first.
+routing_rules:
+  - path: "/*"
+    auth_enabled: true              # IAP + GCIP/Okta authentication required
+
+# ---------------------------------------------------------------------------
+# OPTIONAL — Additional routing rules
+# ---------------------------------------------------------------------------
+# Add more entries before the catch-all "/*" rule to carve out public paths.
+#
+# routing_rules:
+#   - path: "/webhook/*"
+#     auth_enabled: false           # Public — no authentication challenge
+#   - path: "/api/public/*"
+#     auth_enabled: false
+#   - path: "/*"
+#     auth_enabled: true            # Everything else requires auth (catch-all MUST be last)
+
+# ---------------------------------------------------------------------------
+# Notes
+# ---------------------------------------------------------------------------
+# auth_enabled: true  → IAP-protected backend; users must authenticate via GCIP/Okta
+# auth_enabled: false → Public backend; no authentication (suitable for webhooks, public APIs)
+#
+# Two distinct routing_rules auth_enabled values (true + false) will result in two backend
+# services sharing one NEG — one IAP-protected and one public. The URL map routes each
+# path to the appropriate backend.
+#
+# dns_zone_dns_name is managed centrally in terraform/resources/networking/variables.tf
+# (default: ai.fulcrum.tools). Do not set it here.

@@ -1,0 +1,280 @@
+@import 'tailwindcss';
+@source "../app";
+@source "../components";
+@source "../lib";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-nav: var(--nav);
+  --color-nav-foreground: var(--nav-foreground);
+  --color-topbar: var(--topbar);
+  --color-topbar-foreground: var(--topbar-foreground);
+  --color-surface: var(--surface);
+  --color-link: var(--link);
+  --color-status-live-bg: var(--status-live-bg);
+  --color-status-live-fg: var(--status-live-fg);
+  --color-status-beta-bg: var(--status-beta-bg);
+  --color-status-beta-fg: var(--status-beta-fg);
+  --color-status-review-bg: var(--status-review-bg);
+  --color-status-review-fg: var(--status-review-fg);
+  --color-status-rejected-bg: var(--status-rejected-bg);
+  --color-status-rejected-fg: var(--status-rejected-fg);
+  --color-status-submitted-bg: var(--status-submitted-bg);
+  --color-status-submitted-fg: var(--status-submitted-fg);
+  --font-sans: var(--font-sans);
+}
+
+:root {
+  --radius: 0.5rem;
+
+  /* fulcrumapp.com theme variables */
+  --fulcrum-red: #eb1300;
+  --fulcrum-red-dark: #d21100;
+  --fulcrum-red-footer: #ba0f00;
+  --fulcrum-blue: #007ad2;
+  --fulcrum-deep-blue: #034c8c;
+  --fulcrum-sky: #4baef8;
+  --fulcrum-sky-light: #ebfafe;
+  --fulcrum-sky-bg: #e5f5fd;
+  --fulcrum-grey-bg: #f4f4f4;
+  --fulcrum-dark-grey: #414042;
+  --fulcrum-grey: #767676;
+
+  --background: #ffffff;
+  --foreground: var(--fulcrum-dark-grey);
+  --card: #ffffff;
+  --card-foreground: var(--fulcrum-dark-grey);
+  --popover: #ffffff;
+  --popover-foreground: var(--fulcrum-dark-grey);
+
+  --primary: var(--fulcrum-red);
+  --primary-foreground: #ffffff;
+
+  --secondary: var(--fulcrum-sky-light);
+  --secondary-foreground: var(--fulcrum-blue);
+  --muted: var(--fulcrum-grey-bg);
+  --muted-foreground: var(--fulcrum-grey);
+  --accent: var(--fulcrum-sky-light);
+  --accent-foreground: var(--fulcrum-blue);
+
+  --destructive: var(--fulcrum-red);
+  --destructive-foreground: #ffffff;
+
+  --border: rgba(0, 0, 0, 0.12);
+  --input: rgba(0, 0, 0, 0.15);
+  --ring: var(--fulcrum-blue);
+
+  --brand: var(--fulcrum-red);
+  --brand-foreground: #ffffff;
+  --link: var(--fulcrum-red);
+
+  --nav: #ffffff;
+  --nav-foreground: var(--fulcrum-dark-grey);
+  --topbar: var(--fulcrum-blue);
+  --topbar-foreground: #ffffff;
+  --surface: var(--fulcrum-sky-light);
+
+  --font-sans: 'Proxima Nova', 'Poppins', Arial, Helvetica, sans-serif;
+
+  --status-live-bg: var(--fulcrum-sky-light);
+  --status-live-fg: var(--fulcrum-blue);
+  --status-beta-bg: #fff8e6;
+  --status-beta-fg: var(--fulcrum-red-dark);
+  --status-review-bg: var(--fulcrum-sky-bg);
+  --status-review-fg: var(--fulcrum-deep-blue);
+  --status-rejected-bg: #fde8e6;
+  --status-rejected-fg: var(--fulcrum-red);
+  --status-submitted-bg: var(--fulcrum-sky-light);
+  --status-submitted-fg: var(--fulcrum-blue);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--fulcrum-dark-grey);
+  }
+
+  h2 {
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--fulcrum-dark-grey);
+  }
+
+  h3 {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--fulcrum-dark-grey);
+  }
+
+  a,
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  label[for],
+  input[type='button'],
+  input[type='submit'],
+  input[type='reset'],
+  input[type='checkbox'],
+  input[type='radio'],
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  .card-fulcrum {
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background-color: var(--card);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    background-color: var(--fulcrum-red);
+    padding: 0.5rem 1.5rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #ffffff;
+    transition: background-color 0.15s ease;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--fulcrum-red-footer);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    border: 2px solid var(--fulcrum-blue);
+    background-color: #ffffff;
+    padding: 0.5rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--fulcrum-blue);
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background-color: var(--fulcrum-sky-light);
+  }
+
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background-color: #ffffff;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--fulcrum-dark-grey);
+    transition: background-color 0.15s ease;
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    background-color: var(--fulcrum-sky-light);
+  }
+
+  .input-fulcrum {
+    border-radius: var(--radius-md);
+    border: 1px solid var(--input);
+    background-color: #ffffff;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    outline: none;
+  }
+
+  .input-fulcrum:focus {
+    box-shadow: 0 0 0 2px var(--fulcrum-sky-light);
+    border-color: var(--fulcrum-blue);
+  }
+}
+
+@layer utilities {
+  .text-eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fulcrum-grey);
+  }
+
+  .link-brand {
+    color: var(--link);
+    font-weight: 700;
+  }
+
+  .link-brand:hover {
+    text-decoration: underline;
+  }
+
+  .page-surface {
+    background-color: var(--fulcrum-grey-bg);
+  }
+}

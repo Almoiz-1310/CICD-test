@@ -1,0 +1,129 @@
+# ci/service.yaml — Cloud Run service configuration template
+#
+# Copy this file into your service repo at ci/service.yaml and fill in the
+# REQUIRED fields. All other fields are optional; omit them to accept the
+# module defaults shown in the comments.
+#
+# Source of truth for all fields and defaults:
+#   terraform/resources/services/variables.tf → cloudrun_config
+#
+# NOTE: The image tag is injected by CI at deploy time — do not include it here.
+
+# ---------------------------------------------------------------------------
+# REQUIRED
+# ---------------------------------------------------------------------------
+
+# Unique identifier for the service (alphanumeric + hyphens, no underscores).
+# Must match the `name` field in ci/networking.yaml.
+name: fulcrum-coe-portal
+
+# Container image base URL — no tag. The service-cicd workflow appends the
+# semver tag automatically at deploy time.
+image: gcr.io/flcrm-ai/fulcrum-coe-portal
+
+# ---------------------------------------------------------------------------
+# OPTIONAL — Cloud Run runtime settings (module defaults shown)
+# ---------------------------------------------------------------------------
+
+# HTTP/2 or HTTP/1.1. Allowed values: "http1" | "h2c"  (default: http1)
+# port_name: http1
+
+# Container port the service listens on.  (default: 8080)
+# port: 8080
+
+# CPU allocation per instance.  (default: "1")
+# cpu: "1"
+
+# Memory per instance. Examples: 512Mi, 1Gi, 2Gi  (default: 512Mi)
+# memory: 512Mi
+
+# Minimum number of running instances (0 = scale to zero).  (default: 1)
+# min_instances: 1
+
+# Maximum number of instances.  (default: 3)
+# max_instances: 3
+
+# Maximum concurrent requests per instance.  (default: 80)
+# concurrency: 80
+
+# Request timeout in seconds.  (default: 300)
+# timeout_seconds: 300
+
+# Allow unauthenticated invocations directly to Cloud Run
+# (traffic still flows through the ALB; this controls Cloud Run IAM).  (default: true)
+# allow_unauthenticated: true
+
+# Path Cloud Run uses for health checks. Must start with "/" or be empty.  (default: "")
+# health_check_path: /health
+
+# Ingress control. Allowed values:
+#   INGRESS_TRAFFIC_ALL | INGRESS_TRAFFIC_INTERNAL_ONLY | INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER
+# (default: INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER)
+# ingress: INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER
+
+# ---------------------------------------------------------------------------
+# OPTIONAL — VPC / networking (module defaults shown)
+# ---------------------------------------------------------------------------
+
+# VPC egress setting.  (default: PRIVATE_RANGES_ONLY)
+# vpc_egress: PRIVATE_RANGES_ONLY
+
+# VPC network self-link. Must be set together with vpc_subnetwork.
+# (default: projects/flcrm-ai/global/networks/ai-coe-vpc)
+# vpc_network: projects/flcrm-ai/global/networks/ai-coe-vpc
+
+# VPC subnetwork self-link. Must be set together with vpc_network.
+# (default: projects/flcrm-ai/regions/us-east1/subnetworks/ai-coe-subnet-useast1-infra)
+# vpc_subnetwork: projects/flcrm-ai/regions/us-east1/subnetworks/ai-coe-subnet-useast1-infra
+
+# Network tags to attach to the Cloud Run service.  (default: [])
+# vpc_tags:
+#   - my-tag
+
+# ---------------------------------------------------------------------------
+# OPTIONAL — dotenv / secret loading
+# ---------------------------------------------------------------------------
+
+# Set to true if the app reads environment variables from a .env file mounted
+# at dotenv_mount_path.  (default: false)
+# app_supports_loading_envs_from_dotenv: false
+
+# Path where the .env file is mounted inside the container.  (default: /app)
+# dotenv_mount_path: /app
+
+# ---------------------------------------------------------------------------
+# OPTIONAL — Cloud SQL
+# ---------------------------------------------------------------------------
+
+# Enable Cloud SQL connectivity (creates a DB + user on the shared instance).
+# (default: false)
+# cloudsql_enabled: false
+
+# ---------------------------------------------------------------------------
+# OPTIONAL — IAM / invokers
+# ---------------------------------------------------------------------------
+
+# Additional IAM members granted roles/run.invoker on this service.  (default: [])
+# invoker_members:
+#   - serviceAccount:caller@flcrm-ai.iam.gserviceaccount.com
+
+# ---------------------------------------------------------------------------
+# OPTIONAL — Plain-text environment variables
+# ---------------------------------------------------------------------------
+
+# envs:
+#   - name: NODE_ENV
+#     sensitive: false
+#     value: production
+#   - name: LOG_LEVEL
+#     sensitive: false
+#     value: info
+
+# ---------------------------------------------------------------------------
+# OPTIONAL — Secret Manager references (mounted as env vars)
+# ---------------------------------------------------------------------------
+
+# secret_env_vars:
+#   - name: DB_PASSWORD          # env var name inside the container
+#     secret: my-db-password     # Secret Manager secret name
+#     version: latest            # optional; defaults to "latest"

@@ -1,0 +1,182 @@
+# Fulcrum-owned pipeline template — DevSavant consumes / extends per org SDLC.
+name: COE Portal CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://coe:coe@localhost:5432/fulcrum_coe_test?schema=public
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+
+  unit-test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://coe:coe@localhost:5432/fulcrum_coe_test?schema=public
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run test:unit
+
+  integration-test:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://coe:coe@localhost:5432/fulcrum_coe_test?schema=public
+      AUTH_SECRET: ci-test-secret-min-32-chars-long!!
+      CRON_SECRET: ci-cron-secret-for-integration-tests
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run test:integration
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: coe
+          POSTGRES_PASSWORD: coe
+          POSTGRES_DB: fulcrum_coe_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U coe"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://coe:coe@localhost:5432/fulcrum_coe_test?schema=public
+      AUTH_SECRET: ci-test-secret-min-32-chars-long!!
+      AUTH_URL: http://localhost:3000
+      AUTH_DEV_MODE: 'true'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma db push
+      - run: npm run db:seed
+      - run: npm run build
+
+  e2e:
+    name: E2E Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: coe
+          POSTGRES_PASSWORD: coe
+          POSTGRES_DB: fulcrum_coe_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U coe"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      CI: true
+      DATABASE_URL: postgresql://coe:coe@localhost:5432/fulcrum_coe_test?schema=public
+      AUTH_SECRET: ci-test-secret-min-32-chars-long!!
+      AUTH_URL: http://localhost:3000
+      AUTH_DEV_MODE: 'true'
+      PLAYWRIGHT_BASE_URL: http://localhost:3000
+      PLAYWRIGHT_DEV_AUTH: '1'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma db push
+      - run: npm run db:seed
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://coe:coe@localhost:5432/fulcrum_coe_test?schema=public
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Secret scan (TruffleHog)
+        uses: trufflesecurity/trufflehog@v3.88.0
+        with:
+          extra_args: --only-verified
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Dependency audit (fail on high+)
+        run: npm audit --audit-level=high
+
+      - name: Dependency review (PRs)
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v4
+
+  # Deploy job: wire Fulcrum WIF → Artifact Registry → Cloud Run (see TRD).
+  # deploy:
+  #   needs: [lint, unit-test, integration-test, build, e2e, security-scan]
+  #   if: github.ref == 'refs/heads/main'
+  #   runs-on: ubuntu-latest
+  #   permissions:
+  #     id-token: write
+  #     contents: read

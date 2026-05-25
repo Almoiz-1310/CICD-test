@@ -1,0 +1,287 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  employee
+  reviewer
+  coe_admin
+  read_only
+}
+
+enum AssetType {
+  n8n_workflow
+  business_artifact
+  interactive_prototype
+  microsite
+  skill
+  plugin
+}
+
+enum AssetStatus {
+  draft
+  submitted
+  under_review
+  approved
+  rework_requested
+  decommissioned
+}
+
+enum ReviewStatus {
+  pending
+  in_progress
+  approved
+  changes_requested
+  rejected
+}
+
+enum ReviewCommentAction {
+  comment
+  approve
+  reject
+  request_changes
+}
+
+model Department {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+
+  users  User[]
+  assets Asset[]
+
+  @@map("departments")
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  name         String
+  role         UserRole  @default(employee)
+  departmentId String?   @map("department_id") @db.Uuid
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  lastLoginAt  DateTime? @map("last_login_at")
+
+  department              Department?              @relation(fields: [departmentId], references: [id])
+  ownedAssets             Asset[]                  @relation("AssetOwner")
+  reviews                 Review[]                 @relation("Reviewer")
+  reviewComments          ReviewComment[]
+  trainingCompletions     UserTrainingCompletion[]
+  auditLogs               AuditLog[]               @relation("AuditActor")
+  governanceUpdates       GovernanceContent[]      @relation("GovernanceUpdater")
+  retroactiveConfirmations Asset[]                 @relation("RetroactiveConfirmer")
+  accounts                Account[]
+  sessions                Session[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String  @map("user_id") @db.Uuid
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id") @db.Uuid
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model Asset {
+  id                              String      @id @default(uuid()) @db.Uuid
+  name                            String
+  type                            AssetType
+  status                          AssetStatus @default(draft)
+  purpose                         String      @db.Text
+  systemsTouched                  String[]    @default([]) @map("systems_touched")
+  credentialsRequired             String?     @map("credentials_required") @db.Text
+  manualTimeMinutesPerRun         Int?        @map("manual_time_minutes_per_run")
+  estimatedRunsPerWeek            Int?        @map("estimated_runs_per_week")
+  departmentId                    String      @map("department_id") @db.Uuid
+  ownerId                         String      @map("owner_id") @db.Uuid
+  ownerContact                    String      @map("owner_contact")
+  contextDoc                      String?     @map("context_doc") @db.Text
+  testingReportDoc                String?     @map("testing_report_doc") @db.Text
+  n8nWorkflowJson                   Json?       @map("n8n_workflow_json")
+  n8nWorkflowId                     String?     @map("n8n_workflow_id")
+  mermaidSource                     String?     @map("mermaid_source") @db.Text
+  mermaidSvg                        String?     @map("mermaid_svg") @db.Text
+  usageGuide                        String?     @map("usage_guide") @db.Text
+  contentBrief                      String?     @map("content_brief") @db.Text
+  githubPrUrl                       String?     @map("github_pr_url")
+  toolUsed                          String?     @map("tool_used")
+  githubRepoUrl                     String?     @map("github_repo_url")
+  maturityScore                     Int?        @map("maturity_score")
+  isRetroactiveRegistration         Boolean     @default(false) @map("is_retroactive_registration")
+  retroactiveConfirmedById          String?     @map("retroactive_confirmed_by") @db.Uuid
+  retroactiveConfirmedAt            DateTime?   @map("retroactive_confirmed_at")
+  retroactiveGovernanceJustification String?    @map("retroactive_governance_justification") @db.Text
+  retroactiveAttestationRef         String?     @map("retroactive_attestation_ref")
+  createdAt                         DateTime    @default(now()) @map("created_at")
+  updatedAt                         DateTime    @updatedAt @map("updated_at")
+  submittedAt                       DateTime?   @map("submitted_at")
+  approvedAt                        DateTime?   @map("approved_at")
+  activatedAt                       DateTime?   @map("activated_at")
+  decommissionedAt                  DateTime?   @map("decommissioned_at")
+  decommissionReason                String?     @map("decommission_reason") @db.Text
+
+  department           Department @relation(fields: [departmentId], references: [id])
+  owner                User       @relation("AssetOwner", fields: [ownerId], references: [id])
+  retroactiveConfirmedBy User?  @relation("RetroactiveConfirmer", fields: [retroactiveConfirmedById], references: [id])
+  reviews              Review[]
+  runRecords           RunRecord[]
+
+  @@map("assets")
+}
+
+model Review {
+  id                String       @id @default(uuid()) @db.Uuid
+  assetId           String       @map("asset_id") @db.Uuid
+  reviewerId        String?      @map("reviewer_id") @db.Uuid
+  status            ReviewStatus @default(pending)
+  submissionNumber  Int          @default(1) @map("submission_number")
+  requestedAt       DateTime     @default(now()) @map("requested_at")
+  actionedAt        DateTime?    @map("actioned_at")
+  githubPrUrl       String?      @map("github_pr_url")
+  escalatedAt       DateTime?    @map("escalated_at")
+
+  asset    Asset             @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  reviewer User?             @relation("Reviewer", fields: [reviewerId], references: [id])
+  comments ReviewComment[]
+
+  @@map("reviews")
+}
+
+model ReviewComment {
+  id         String              @id @default(uuid()) @db.Uuid
+  reviewId   String              @map("review_id") @db.Uuid
+  authorId   String              @map("author_id") @db.Uuid
+  content    String              @db.Text
+  actionType ReviewCommentAction @default(comment) @map("action_type")
+  createdAt  DateTime            @default(now()) @map("created_at")
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  author User   @relation(fields: [authorId], references: [id])
+
+  @@map("review_comments")
+}
+
+model RunRecord {
+  id                    String   @id @default(uuid()) @db.Uuid
+  assetId               String   @map("asset_id") @db.Uuid
+  date                  DateTime @db.Date
+  runCount              Int      @default(0) @map("run_count")
+  successCount          Int      @default(0) @map("success_count")
+  failureCount          Int      @default(0) @map("failure_count")
+  estimatedMinutesSaved Int      @default(0) @map("estimated_minutes_saved")
+  aggregatedAt          DateTime @map("aggregated_at")
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([assetId, date])
+  @@map("run_records")
+}
+
+model TrainingModule {
+  id               String   @id @default(uuid()) @db.Uuid
+  title            String
+  track            String
+  externalUrl      String   @map("external_url")
+  requiredForTypes AssetType[] @map("required_for_types")
+  estimatedMinutes Int      @default(30) @map("estimated_minutes")
+  sortOrder        Int      @default(0) @map("sort_order")
+  isActive         Boolean  @default(true) @map("is_active")
+
+  completions UserTrainingCompletion[]
+
+  @@map("training_modules")
+}
+
+model UserTrainingCompletion {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  moduleId    String   @map("module_id") @db.Uuid
+  completedAt DateTime @default(now()) @map("completed_at")
+
+  user   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module TrainingModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, moduleId])
+  @@map("user_training_completions")
+}
+
+model GovernanceContent {
+  id         String   @id @default(uuid()) @db.Uuid
+  sectionKey String   @unique @map("section_key")
+  title      String
+  content    String   @db.Text
+  version    String   @default("1.0.0")
+  updatedById String? @map("updated_by") @db.Uuid
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  updatedBy User? @relation("GovernanceUpdater", fields: [updatedById], references: [id])
+
+  @@map("governance_content")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorId     String?  @map("actor_id") @db.Uuid
+  eventType   String   @map("event_type")
+  entityType  String   @map("entity_type")
+  entityId    String?  @map("entity_id")
+  beforeValue Json?    @map("before_value")
+  afterValue  Json?    @map("after_value")
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id])
+
+  @@map("audit_logs")
+}
+
+model KpiSnapshot {
+  id                  String   @id @default(uuid()) @db.Uuid
+  approvedAssetCount  Int      @map("approved_asset_count")
+  hoursSavedPerWeek   Float    @map("hours_saved_per_week")
+  departmentsEnabled  Int      @map("departments_enabled")
+  averageMaturityScore Float?  @map("average_maturity_score")
+  aggregatedAt        DateTime @map("aggregated_at")
+
+  @@map("kpi_snapshots")
+}
